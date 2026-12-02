@@ -163,9 +163,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
             `;
 
+            if (statusKey === 'congelada') {
+                cartao.style.opacity = '0.65';
+                cartao.style.cursor = 'not-allowed';
+                cartao.title = 'Ordem de serviço congelada temporariamente';
+            }
+
             lista.appendChild(cartao);
 
             cartao.addEventListener('click', () => {
+                if (statusKey === 'congelada') {
+                    const msg = 'Esta Ordem de Serviço está CONGELADA no momento. Aguarde o descongelamento pela equipe técnica para visualizar ou aprovar o orçamento.';
+                    if (typeof mostrarAlerta === 'function') {
+                        mostrarAlerta(msg, 'aviso');
+                    } else {
+                        alert(msg);
+                    }
+                    return;
+                }
                 abrirDetalhesOS(os, numeroOs, info.texto, tecnico, valorFormatado);
             });
         });
@@ -312,8 +327,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         const validacaoAtual = (os.validacao_cliente || os.validacaoCliente || 'pendente').toLowerCase();
         const statusAtual = (os.status || '').toLowerCase();
         const pagamentoSalvo = os.forma_pagamento || os.formaPagamento || '';
+        const isCongelada = statusAtual === 'congelada';
 
         const aguardandoAprovacao =
+            !isCongelada &&
             valorTotal > 60 &&
             statusAtual !== 'fechada' &&
             validacaoAtual !== 'aprovado' &&
@@ -370,8 +387,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             };
         };
 
-        // Etapa 1: Aceitar ou Recusar o orçamento
-        if (aguardandoAprovacao) {
+        // Bloqueio caso a OS esteja congelada
+        if (isCongelada) {
+            areaAprovacao.style.display = 'block';
+            areaAprovacao.innerHTML = `
+                <span>Ordem de Serviço Congelada</span>
+                <p style="color: #f59e0b; font-weight: 600;">
+                    Esta OS está congelada temporariamente. A aprovação do orçamento e a escolha de pagamento ficarão disponíveis assim que ela for descongelada.
+                </p>
+            `;
+        } else if (aguardandoAprovacao) {
             areaAprovacao.style.display = 'block';
             areaAprovacao.innerHTML = `
                 <span>Aprovação de Orçamento</span>
@@ -430,7 +455,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('btn-aprovar-orcamento').onclick = () => responderOrcamento('aprovado');
             document.getElementById('btn-recusar-orcamento').onclick = () => responderOrcamento('recusado');
 
-        } else if (validacaoAtual === 'aprovado' && !pagamentoSalvo) {
+        } else if (!isCongelada && validacaoAtual === 'aprovado' && !pagamentoSalvo) {
             exibirEtapaPagamento();
         } else if (validacaoAtual === 'aprovado') {
             areaAprovacao.style.display = 'block';

@@ -1,20 +1,3 @@
-/* ===== Tokens (mesmos do login, início, ordens, perfil e cadastro) ===== */
-:root {
-    --fundo: #0a0a0a;
-    --fundo-claro: #1c1c1e;
-    --barra: #18181a;
-    --cartao: #1a1a1c;
-    --borda: #2c2c30;
-    --amarelo: #f5c32f;
-    --amarelo-claro: #ffd447;
-    --texto: #ffffff;
-    --texto-suave: #9a9aa2;
-    --input: #ebebeb;
-    --input-texto: #1a1a1c;
-    --placeholder: #8a8a90;
-    --erro: #ff6b5e;
-}
-
 * {
     margin: 0;
     padding: 0;
@@ -28,10 +11,11 @@
 body {
     min-height: 100vh;
     font-family: "Poppins", Arial, Helvetica, sans-serif;
-    color: var(--texto);
+    color: #000000;
 
-    background-color: var(--fundo);
-    background-image: radial-gradient(circle at 50% 0%, var(--fundo-claro) 0%, var(--fundo) 70%);
+    /* mesmo fundo do login, cadastro, início e conversas */
+    background-color: #0a0a0a;
+    background-image: radial-gradient(circle at 50% 0%, #1c1c1e 0%, #0a0a0a 70%);
     background-attachment: fixed;
 }
 
@@ -48,9 +32,10 @@ body {
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
 
+    /* mesma fonte em todas as páginas, mesmo que o resto da página use outra */
     font-family: "Poppins", Arial, Helvetica, sans-serif;
 
-    background-color: var(--barra);
+    background-color: #18181a;      /* cinza escuro */
     border-bottom: 1px solid #2a2a2c;
 }
 
@@ -67,12 +52,13 @@ body {
 
 .menu {
     grid-column: 2;
+
     display: flex;
     gap: 40px;
 }
 
 .menu a {
-    color: var(--texto);
+    color: #ffffff;
     text-decoration: none;
     text-transform: uppercase;
 
@@ -87,7 +73,7 @@ body {
 }
 
 .menu a.ativo {
-    color: var(--amarelo);
+    color: #f5c32f;                 /* amarelo */
     font-weight: 600;
 }
 
@@ -99,8 +85,8 @@ body {
     height: 40px;
     border-radius: 50%;
 
-    background-color: #9a9a9a;
-    color: var(--barra);
+    background-color: #9a9a9a;      /* cinza */
+    color: #18181a;
 
     display: flex;
     align-items: center;
@@ -112,180 +98,198 @@ body {
 .perfil svg {
     width: 26px;
     height: 26px;
-    fill: currentColor;
 }
 
 .perfil:hover,
-.perfil.ativo {
-    box-shadow: 0 0 0 2px var(--amarelo);
+.perfil.ativo {                     /* .ativo: usar na página de perfil */
+    box-shadow: 0 0 0 2px #f5c32f;
 }
 
+/* contorno amarelo ao navegar pelo teclado (Tab) */
 .logo:focus-visible,
 .menu a:focus-visible,
 .perfil:focus-visible {
-    outline: 2px solid var(--amarelo);
+    outline: 2px solid #f5c32f;
     outline-offset: 3px;
 }
 
+/* ---------- celular ---------- */
 @media (max-width: 700px) {
-    .navbar { padding: 0 16px; }
-    .logo { visibility: hidden; }  /* mantém o menu centralizado */
-    .menu { gap: 20px; }
-    .menu a { font-size: 13px; }
+    .navbar {
+        padding: 0 16px;
+    }
+
+    .logo {
+        display: none;
+    }
+
+    .menu {
+        gap: 20px;
+    }
+
+    .menu a {
+        font-size: 13px;
+    }
 }
 
+/* telas bem pequenas (cabe até 4 links, como na navbar do profissional) */
 @media (max-width: 480px) {
-    .navbar { padding: 0 12px; }
-    .menu { gap: 10px; }
-    .menu a { font-size: 12px; letter-spacing: 0.3px; }
-    .perfil { width: 34px; height: 34px; }
-    .perfil svg { width: 22px; height: 22px; }
+    .navbar {
+        padding: 0 12px;
+    }
+
+    .menu {
+        gap: 10px;
+    }
+
+    .menu a {
+        font-size: 12px;
+        letter-spacing: 0.3px;
+    }
+
+    .perfil {
+        width: 34px;
+        height: 34px;
+    }
+
+    .perfil svg {
+        width: 22px;
+        height: 22px;
+    }
 }
+
 
 /* ---------- conteúdo ---------- */
 main {
     display: flex;
     justify-content: center;
+
     padding: 32px 16px 60px;
 }
 
 .solicitacao {
     width: 100%;
-    max-width: 520px;
+    max-width: 560px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
 }
 
-/* ===== Cartão escuro ===== */
+/* ===== Cartão ===== */
 .cartao {
-    background-color: var(--cartao);
-    border: 1px solid var(--borda);
-    border-radius: 20px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    width: 100%;
 
-    padding: 32px 32px 28px;
+    background-color: #ffffff;      /* branco do cartão */
+    border: 5px solid #f5c32f;      /* amarelo */
+    border-radius: 24px;
+
+    padding: 28px 28px 24px;
 }
 
 .cartao h1 {
-    font-size: 28px;
+    font-size: 30px;
     font-weight: 700;
-    line-height: 1.2;
     text-align: center;
-}
-
-/* palavra em destaque, igual a "Ordens de Serviço" */
-.cartao h1 span {
-    color: var(--amarelo);
 }
 
 .subtitulo {
-    margin-top: 6px;
-    margin-bottom: 8px;
+    margin-top: 4px;
+    margin-bottom: 22px;
 
     font-size: 14px;
     text-align: center;
-    color: var(--texto-suave);
+    color: #666666;                 /* cinza escuro */
+}
+
+/* título de cada parte: texto com linhas dos lados (igual ao "Visão Geral" do dashboard) */
+.cartao h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin: 26px 0 16px;
+
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #444444;                 /* cinza escuro */
+}
+
+.cartao h2::before,
+.cartao h2::after {
+    content: "";
+
+    flex: 1;
+    height: 1px;
+    background-color: #e2e2e2;      /* cinza da linha */
 }
 
 /* ===== Campos ===== */
-.grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-}
-
-/* divisor com título, igual a "Visão Geral" do dashboard */
-.secao {
-    grid-column: 1 / -1;
-
-    display: flex;
-    align-items: center;
-    gap: 14px;
-
-    margin-top: 16px;
-
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.3px;
-    color: var(--texto-suave);
-}
-
-.secao:first-child {
-    margin-top: 8px;
-}
-
-.secao::before,
-.secao::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background-color: var(--borda);
-}
-
 .campo {
     display: flex;
     flex-direction: column;
     gap: 6px;
+
+    margin-bottom: 16px;
     min-width: 0;
 }
 
-.campo.largo {
-    grid-column: 1 / -1;
-}
-
-/* campo provisório de identificação (fora do grid) */
-#grupoId {
-    margin-top: 16px;
+/* dois campos lado a lado (telefone e e-mail, marca e modelo) */
+.linha {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
 }
 
 label {
-    font-size: 12px;
+    font-size: 15px;
     font-weight: 600;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    color: var(--texto-suave);
 }
 
 .obrig {
-    color: var(--amarelo);
-    margin-left: 2px;
+    color: #b00000;                 /* vermelho do asterisco */
+    margin-left: 3px;
 }
 
 .opcional {
     margin-left: 4px;
 
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 400;
-    text-transform: none;
-    letter-spacing: 0;
-    color: var(--texto-suave);
+    color: #777777;                 /* cinza */
 }
 
 input,
 textarea {
     width: 100%;
 
-    border: 2px solid transparent;
-    border-radius: 10px;
+    border: 1px solid #333333;
+    border-radius: 8px;
 
-    background-color: var(--input);
-    color: var(--input-texto);
+    background-color: #ebebeb;      /* cinza do input */
+    color: #222222;
 
     font-family: inherit;
     font-size: 15px;
     font-weight: 500;
 
-    padding: 0 14px;
+    padding: 0 12px;
 
     outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
+
+    transition: 0.2s;
 }
 
 input {
-    height: 48px;
+    height: 44px;
 }
 
 textarea {
-    min-height: 96px;
-    padding: 12px 14px;
+    min-height: 88px;
+    padding: 10px 12px;
 
     line-height: 1.4;
     overflow: hidden;
@@ -294,53 +298,54 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
-    color: var(--placeholder);
-    font-weight: 400;
+    color: #c2c2c2;                 /* cinza do placeholder */
+    font-weight: 600;
     opacity: 1;
 }
 
 input:focus,
 textarea:focus {
-    border-color: var(--amarelo);
-    box-shadow: 0 0 0 3px rgba(245, 195, 47, 0.3);
+    border-color: #f5c32f;          /* amarelo */
+    box-shadow: 0 0 0 3px rgba(245, 195, 47, 0.35);
 }
 
-/* erro só aparece depois que a pessoa mexeu no campo */
+/* campo com erro (só depois que a pessoa mexeu nele) */
 input:user-invalid,
 textarea:user-invalid {
-    border-color: var(--erro);
-    box-shadow: 0 0 0 3px rgba(255, 107, 94, 0.25);
+    border-color: #d94a3d;          /* vermelho */
+    box-shadow: 0 0 0 3px rgba(217, 74, 61, 0.25);
 }
 
 .legenda {
-    margin-top: 18px;
+    margin-top: 8px;
 
     font-size: 12px;
-    color: var(--texto-suave);
+    color: #666666;
 }
 
 /* ===== Botão e mensagem ===== */
 .botao {
     width: 100%;
-    height: 52px;
-    margin-top: 20px;
+    max-width: 220px;
+    height: 48px;
 
     border: none;
-    border-radius: 10px;
+    border-radius: 8px;
 
-    background-color: var(--amarelo);
-    color: #111111;
+    background-color: #f5c32f;      /* amarelo */
+    color: #ffffff;
 
     font-family: inherit;
     font-size: 16px;
     font-weight: 700;
 
     cursor: pointer;
-    transition: background-color 0.2s, transform 0.2s;
+
+    transition: 0.2s ease;
 }
 
 .botao:hover {
-    background-color: var(--amarelo-claro);
+    background-color: #ffd447;      /* amarelo claro */
     transform: translateY(-1px);
 }
 
@@ -349,7 +354,7 @@ textarea:user-invalid {
 }
 
 .botao:focus-visible {
-    outline: 2px solid var(--amarelo);
+    outline: 2px solid #ffffff;
     outline-offset: 3px;
 }
 
@@ -360,45 +365,56 @@ textarea:user-invalid {
 }
 
 .mensagem {
-    min-height: 22px;
-    margin-top: 14px;
+    min-height: 24px;
 
-    color: var(--texto);
-    font-size: 14px;
+    color: #ffffff;
+    font-size: 15px;
     font-weight: 500;
     text-align: center;
 }
 
 .mensagem a {
-    color: var(--amarelo);
+    color: #f5c32f;                 /* amarelo */
     font-weight: 600;
 }
 
 .mensagem.erro {
-    color: var(--erro);
+    color: #ff6b5e;                 /* vermelho claro */
 }
 
-@media (max-width: 480px) {
-    .cartao { padding: 26px 18px 22px; }
-    .cartao h1 { font-size: 24px; }
-    .grid { grid-template-columns: 1fr; }
+/* ---------- celular ---------- */
+@media (max-width: 520px) {
+    /* os pares de campos passam a ficar um embaixo do outro */
+    .linha {
+        grid-template-columns: 1fr;
+    }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; }
+@media (max-width: 420px) {
+    .cartao {
+        padding: 24px 18px 20px;
+    }
+
+    .cartao h1 {
+        font-size: 26px;
+    }
 }
 
-/* =====================================================
-   MODAL (movido do <style> que ficava dentro do HTML)
-   ===================================================== */
+/* ---------- janela (modal) da ordem de serviço ---------- */
+/* Estava dentro do HTML; agora fica aqui, com as mesmas cores do resto do site. */
+
+/* fundo escuro */
 .modal-os-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.78);
+
     display: none;
     align-items: center;
     justify-content: center;
+
     padding: 20px;
+
+    background-color: rgba(0, 0, 0, 0.78);
     z-index: 9999;
 }
 
@@ -406,63 +422,90 @@ textarea:user-invalid {
     display: flex;
 }
 
+/* caixa da janela */
 .modal-os-box {
-    background: #1a1a1d;
-    border: 1px solid #333338;
-    border-top: 6px solid #f5c542;
-    border-radius: 16px;
     width: 100%;
     max-width: 500px;
+
     padding: 24px;
+
+    background-color: #1a1a1d;      /* cinza escuro do cartão */
+    border: 1px solid #2a2a2e;
+    border-top: 5px solid #f5c32f;  /* amarelo */
+    border-radius: 20px;
+
     color: #ffffff;
+    font-family: "Poppins", Arial, Helvetica, sans-serif;
+
     box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
     animation: surgirModal 0.2s ease;
 }
 
 @keyframes surgirModal {
-    from { opacity: 0; transform: translateY(12px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .modal-os-topo {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid #2e2e33;
-    padding-bottom: 14px;
+
     margin-bottom: 18px;
+    padding-bottom: 14px;
+
+    border-bottom: 1px solid #2a2a2e;
 }
 
 .modal-os-topo h2 {
     margin: 0;
+
     font-size: 1.35rem;
-    color: #f5c542;
+    color: #f5c32f;                 /* amarelo */
 }
 
 .modal-os-fechar {
     background: transparent;
     border: none;
-    color: #a1a1aa;
+
+    color: #a0a0a8;                 /* cinza claro */
     font-size: 1.6rem;
-    cursor: pointer;
     line-height: 1;
+
+    cursor: pointer;
+
+    transition: 0.2s;
 }
 
 .modal-os-fechar:hover {
     color: #ffffff;
 }
 
+.modal-os-fechar:focus-visible {
+    outline: 2px solid #f5c32f;
+    outline-offset: 2px;
+}
+
 .modal-os-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 14px;
+
     margin-bottom: 16px;
 }
 
 .modal-os-campo {
-    background: #242429;
     padding: 12px 14px;
-    border-radius: 10px;
+
+    background-color: #26262a;
+    border-radius: 12px;
 }
 
 .modal-os-campo.full {
@@ -471,17 +514,92 @@ textarea:user-invalid {
 
 .modal-os-campo span {
     display: block;
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: #a1a1aa;
+
     margin-bottom: 4px;
+
+    font-size: 0.72rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #8a8a92;                 /* cinza */
 }
 
 .modal-os-campo p {
     margin: 0;
+
     font-size: 0.95rem;
     font-weight: 500;
-    color: #f4f4f5;
+    color: #ffffff;
     word-break: break-word;
+}
+
+@media (max-width: 420px) {
+    .modal-os-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================================================
+   SELETOR DE CLIENTE NA TELA DE OS DO ADMINISTRADOR
+   ========================================================= */
+.seletor-cliente-adm {
+    background: #f4f4f5;
+    border: 1px solid #d4d4d8;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 16px;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.seletor-cliente-adm input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+}
+
+.controle-cliente-adm {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.controle-cliente-adm select {
+    flex: 1;
+    min-width: 0; /* Impede que o texto longo empurre o botão '>' para fora do cartão */
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #a1a1aa;
+    border-radius: 8px;
+    background-color: #e4e4e7;
+    color: #18181b;
+    font-family: inherit;
+    font-size: 0.9rem;
+    text-overflow: ellipsis;
+}
+
+.controle-cliente-adm button {
+    flex-shrink: 0;
+    width: 40px;
+    border: 1px solid #18181b;
+    border-radius: 8px;
+    background-color: #18181b;
+    color: #f5c542;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.controle-cliente-adm button:hover {
+    opacity: 0.85;
+}
+
+#contadorClientesAdm {
+    display: block;
+    margin-top: 6px;
+    text-align: left;
+    color: #52525b;
+    font-size: 0.78rem;
 }

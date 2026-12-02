@@ -271,3 +271,165 @@ document.addEventListener('DOMContentLoaded', async () => {
         modal.classList.add('aberto');
     }
 });
+document.addEventListener('DOMContentLoaded', async () => {
+    const formOS = document.getElementById('formOs-c');
+    const selectCliente = document.getElementById('selectClienteAdm');
+    const inputBusca = document.getElementById('buscaClienteAdm');
+    const btnAnterior = document.getElementById('btnClienteAnterior');
+    const btnProximo = document.getElementById('btnProximoCliente');
+    const contadorEl = document.getElementById('contadorClientesAdm');
+
+    const inputClienteId = document.getElementById('clienteId');
+    const inputNome = document.getElementById('nomeCliente');
+    const inputTelefone = document.getElementById('telefone');
+    const inputEmail = document.getElementById('email');
+
+    let todosClientes = [];
+    let clientesFiltrados = [];
+
+    // Preenche os inputs com os dados do cliente selecionado
+    function preencherDadosCliente(cliente) {
+        if (!cliente) {
+            inputClienteId.value = '';
+            inputNome.value = '';
+            inputTelefone.value = '';
+            inputEmail.value = '';
+            return;
+        }
+
+        const idReal = cliente.id ?? cliente.idUsuario ?? cliente.idCliente ?? '';
+        inputClienteId.value = idReal;
+        inputNome.value = cliente.nome || '';
+        inputTelefone.value = cliente.telefone || '';
+        inputEmail.value = cliente.email || '';
+    }
+
+    // Atualiza as opções do <select> conforme o filtro digitado
+    function renderizarSelectClientes(lista) {
+        selectCliente.innerHTML = '<option value="">-- Selecione um cliente ou preencha manualmente --</option>';
+
+        lista.forEach((cli, index) => {
+            const option = document.createElement('option');
+            option.value = index;
+            const doc = cli.cpf ? ` • CPF: ${cli.cpf}` : '';
+            option.textContent = `${cli.nome || 'Sem nome'} (${cli.email || 'sem e-mail'}${doc})`;
+            selectCliente.appendChild(option);
+        });
+
+        contadorEl.textContent = `${lista.length} cliente(s) disponível(is)`;
+    }
+
+    // 1. Busca os clientes cadastrados via API administrativa
+    try {
+        const res = await fetch('/api/usuarios/admin', { credentials: 'include' });
+        if (res.ok) {
+            const usuarios = await res.json();
+            todosClientes = Array.isArray(usuarios)
+                ? usuarios.filter((u) => (u.tipo || '').toLowerCase() === 'cliente')
+                : [];
+            clientesFiltrados = [...todosClientes];
+            renderizarSelectClientes(clientesFiltrados);
+        } else {
+            contadorEl.textContent = 'Não foi possível carregar a lista de clientes.';
+        }
+    } catch (erro) {
+        console.error('Erro ao buscar clientes para OS:', erro);
+        contadorEl.textContent = 'Erro de conexão ao carregar clientes.';
+    }
+
+    // 2. Ao escolher no dropdown
+    selectCliente.addEventListener('change', () => {
+        const idx = selectCliente.value;
+        if (idx === '') {
+            preencherDadosCliente(null);
+        } else {
+            preencherDadosCliente(clientesFiltrados[Number(idx)]);
+        }
+    });
+
+    // 3. Filtro instantâneo por nome, e-mail ou CPF
+    inputBusca.addEventListener('input', () => {
+        const termo = inputBusca.value.trim().toLowerCase();
+        clientesFiltrados = todosClientes.filter((cli) => {
+            const nome = (cli.nome || '').toLowerCase();
+            const email = (cli.email || '').toLowerCase();
+            const cpf = (cli.cpf || '').toLowerCase();
+            return nome.includes(termo) || email.includes(termo) || cpf.includes(termo);
+        });
+
+        renderizarSelectClientes(clientesFiltrados);
+
+        // Se sobrar exatamente 1 cliente na busca, já seleciona e preenche automaticamente
+        if (clientesFiltrados.length === 1) {
+            selectCliente.value = '0';
+            preencherDadosCliente(clientesFiltrados[0]);
+        }
+    });
+
+    // 4. Botões de navegação (< e >) entre os clientes
+    btnAnterior.addEventListener('click', () => {
+        if (clientesFiltrados.length === 0) return;
+        const atual = selectCliente.value === '' ? 0 : Number(selectCliente.value);
+        const anterior = (atual - 1 + clientesFiltrados.length) % clientesFiltrados.length;
+        selectCliente.value = String(anterior);
+        preencherDadosCliente(clientesFiltrados[anterior]);
+    });
+
+    btnProximo.addEventListener('click', () => {
+        if (clientesFiltrados.length === 0) return;
+        const atual = selectCliente.value === '' ? -1 : Number(selectCliente.value);
+        const proximo = (atual + 1) % clientesFiltrados.length;
+        selectCliente.value = String(proximo);
+        preencherDadosCliente(clientesFiltrados[proximo]);
+    });
+
+    // 5. Envio do formulário de abertura de OS pelo Administrador
+    if (formOS) {
+        formOS.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const payload = {
+                clienteId: inputClienteId.value || null,
+                cliente_id: inputClienteId.value || null,
+                nome: inputNome.value.trim(),
+                telefone: inputTelefone.value.trim(),
+                email: inputEmail.value.trim(),
+                marca: document.getElementById('marca').value.trim(),
+                modelo: document.getElementById('modelo').value.trim(),
+                perifericos: document.getElementById('perifericos').value.trim(),
+                descricao: document.getElementById('descricao').value.trim()
+            };
+
+            try {
+                const resposta = await fetch('/api/ordens', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(payload)
+                });
+
+                const dados = await resposta.json();
+
+                if (resposta.ok) {
+                    const num = dados.idChamado || dados.id || '';
+                    if (typeof redirecionarComAlerta === 'function') {
+                        redirecionarComAlerta(`OS# ${num} cadastrada com sucesso!`, '/ordens-adm', 'sucesso');
+                    } else {
+                        alert(`OS# ${num} cadastrada com sucesso!`);
+                        window.location.href = '/ordens-adm';
+                    }
+                } else {
+                    const msgErro = dados.mensagem || dados.message || 'Erro ao cadastrar OS.';
+                    if (typeof mostrarAlerta === 'function') {
+                        mostrarAlerta(msgErro, 'erro');
+                    } else {
+                        alert(msgErro);
+                    }
+                }
+            } catch (erro) {
+                console.error('Erro ao cadastrar OS:', erro);
+                alert('Falha na comunicação com o servidor.');
+            }
+        });
+    }
+});

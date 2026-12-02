@@ -305,7 +305,7 @@ app.post('/api/login', async (req, res) => {
 });
 
 // ===================================
-//      CADASTRO DE OS - CLIENTE
+//   CADASTRO DE OS - CLIENTE E ADM
 // ===================================
 
 app.post('/api/ordens', async (req, res) => {
@@ -314,8 +314,19 @@ app.post('/api/ordens', async (req, res) => {
     }
 
     try {
-        const { equipamento, marca, perifericos, descricao } = req.body;
-        const idCliente = req.session.usuario.id;
+        const { marca, perifericos, descricao, clienteId } = req.body;
+        // Aceita tanto 'equipamento' quanto 'modelo' vindo do formulário HTML
+        const equipamento = req.body.equipamento || req.body.modelo;
+
+        // Se for Administrador abrindo a OS, vincula ao cliente selecionado no dropdown
+        const isAdm = req.session.usuario.tipo === 'adm';
+        const idCliente = isAdm ? Number(clienteId) : req.session.usuario.id;
+
+        if (!idCliente) {
+            return res.status(400).json({
+                message: 'Selecione um cliente cadastrado antes de abrir a Ordem de Serviço.'
+            });
+        }
 
         const dataAtual = new Date();
         const abertura = dataAtual.toLocaleDateString('pt-BR');
@@ -834,6 +845,17 @@ app.put('/api/ordens/:id/orcamento', async (req, res) => {
         return res.status(401).json({ mensagem: 'Sessão expirada ou usuário não autenticado.' });
     }
 
+    const ordem = await buscarOrdemDoCliente(idOrdem, idClienteLogado);
+        if (!ordem) {
+            return res.status(404).json({ mensagem: 'Ordem de serviço não encontrada para este cliente.' });
+        }
+
+        if ((ordem.status || '').toLowerCase() === 'congelada') {
+            return res.status(403).json({
+                mensagem: 'Esta Ordem de Serviço está congelada. Aguarde o descongelamento para realizar esta ação.'
+            });
+        }
+
     const idOrdem = req.params.id;
     const { decisao } = req.body;
 
@@ -885,6 +907,17 @@ app.put('/api/ordens/:id/pagamento', async (req, res) => {
     if (!formaPagamento) {
         return res.status(400).json({ mensagem: 'Selecione uma forma de pagamento.' });
     }
+
+    const ordem = await buscarOrdemDoCliente(idOrdem, idClienteLogado);
+        if (!ordem) {
+            return res.status(404).json({ mensagem: 'Ordem de serviço não encontrada para este cliente.' });
+        }
+
+        if ((ordem.status || '').toLowerCase() === 'congelada') {
+            return res.status(403).json({
+                mensagem: 'Esta Ordem de Serviço está congelada. Aguarde o descongelamento para realizar esta ação.'
+            });
+        }
 
     try {
         const ordem = await buscarOrdemDoCliente(idOrdem, idClienteLogado);
