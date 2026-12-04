@@ -82,24 +82,24 @@ O que torna o **Fixly** único frente aos sistemas comuns de chamados:
   <tr>
     <td align="center" width="50%">
       <strong>Painel de Ordens (Administrador)</strong><br/><br/>
-      <img src="./docs/prints/ordens-adm.png" alt="Painel de Ordens Admin" width="100%"/>
+      <img src="./doc/files readme/admin.png" alt="Painel de Ordens Admin" width="100%"/>
       <br/><sub>Visão geral com filtros por status, pesquisa e cartões interativos.</sub>
     </td>
     <td align="center" width="50%">
       <strong>Modal de Atribuição de Técnico</strong><br/><br/>
-      <img src="./docs/prints/modal-atribuir.png" alt="Modal de Atribuição" width="100%"/>
+      <img src="./doc/files readme/atribuição.png" alt="Modal de Atribuição" width="100%"/>
       <br/><sub>Detalhes completos do equipamento e vinculação imediata de profissional.</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <strong>Área Restrita do Profissional</strong><br/><br/>
-      <img src="./docs/prints/ordens-profissional.png" alt="Painel do Técnico" width="100%"/>
+      <img src="./doc/files readme/cadastro.png" alt="Painel do Técnico" width="100%"/>
       <br/><sub>Fila personalizada exibindo apenas as tarefas atribuídas ao técnico logado.</sub>
     </td>
     <td align="center" width="50%">
       <strong>Gestão de Usuários e Cadastros</strong><br/><br/>
-      <img src="./docs/prints/usuarios-adm.png" alt="Gestão de Usuários" width="100%"/>
+      <img src="./doc/files readme/ordens de serviço.png" alt="Gestão de Usuários" width="100%"/>
       <br/><sub>Controle completo de clientes, técnicos, vendedores e administradores.</sub>
     </td>
   </tr>
