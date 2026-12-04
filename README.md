@@ -37,15 +37,11 @@ Projetado com uma interface **Dark Mode de alto contraste** (`#1A1A1D` e `#F5C54
 
 ## 🎬 Demonstração em Vídeo
 
-> **Dica para publicar no GitHub:** Abra o `README.md` pelo editor web do próprio GitHub e **arraste seu arquivo `.mp4` ou `.gif`** para substituir o link abaixo. O GitHub gera automaticamente um player de vídeo nativo!
-
 <div align="center">
   <!-- Substitua o link abaixo pelo vídeo arrastado no GitHub ou link do YouTube -->
   <a href="../Fixly/doc/files readme/Vídeo FIXLY.mp4" target="_blank">
     <img src="https://img.shields.io/badge/▶%20ASSISTIR%20DEMONSTRAÇÃO%20COMPLETA-F5C542?style=for-the-badge&labelColor=1A1A1D" alt="Assistir Vídeo" height="45"/>
   </a>
-  <br/><br/>
-  <em>Fluxo completo: Abertura de OS pelo Cliente ➔ Atribuição pelo Administrador ➔ Execução no Painel do Técnico.</em>
 </div>
 
 ---
