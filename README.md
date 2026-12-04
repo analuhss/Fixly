@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="../frontend/files/svg/fixly.svg" alt="Logo Fixly" width="220"/>
+  <img src="../Fixly/doc/files readme/banner readme.png" alt="Logo Fixly" width="220"/>
 
   <h3>Gestão Inteligente e Ágil de Ordens de Serviço</h3>
 
@@ -41,7 +41,7 @@ Projetado com uma interface **Dark Mode de alto contraste** (`#1A1A1D` e `#F5C54
 
 <div align="center">
   <!-- Substitua o link abaixo pelo vídeo arrastado no GitHub ou link do YouTube -->
-  <a href="https://seu-link-do-video-aqui.com" target="_blank">
+  <a href="../Fixly/doc/files readme/Vídeo FIXLY.mp4" target="_blank">
     <img src="https://img.shields.io/badge/▶%20ASSISTIR%20DEMONSTRAÇÃO%20COMPLETA-F5C542?style=for-the-badge&labelColor=1A1A1D" alt="Assistir Vídeo" height="45"/>
   </a>
   <br/><br/>
@@ -82,24 +82,24 @@ O que torna o **Fixly** único frente aos sistemas comuns de chamados:
   <tr>
     <td align="center" width="50%">
       <strong>Painel de Ordens (Administrador)</strong><br/><br/>
-      <img src="./doc/files readme/admin.png" alt="Painel de Ordens Admin" width="100%"/>
+      <img src="../Fixly/doc/files readme/ordens-admin.png" alt="Painel de Ordens Admin" width="100%"/>
       <br/><sub>Visão geral com filtros por status, pesquisa e cartões interativos.</sub>
     </td>
     <td align="center" width="50%">
       <strong>Modal de Atribuição de Técnico</strong><br/><br/>
-      <img src="./doc/files readme/atribuição.png" alt="Modal de Atribuição" width="100%"/>
+      <img src="../Fixly/doc/files readme/modal-atribuicao.png" alt="Modal de Atribuição" width="100%"/>
       <br/><sub>Detalhes completos do equipamento e vinculação imediata de profissional.</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <strong>Área Restrita do Profissional</strong><br/><br/>
-      <img src="./doc/files readme/cadastro.png" alt="Painel do Técnico" width="100%"/>
+      <img src="../Fixly/doc/files readme/painel-tecnico.png" alt="Painel do Técnico" width="100%"/>
       <br/><sub>Fila personalizada exibindo apenas as tarefas atribuídas ao técnico logado.</sub>
     </td>
     <td align="center" width="50%">
       <strong>Gestão de Usuários e Cadastros</strong><br/><br/>
-      <img src="./doc/files readme/ordens de serviço.png" alt="Gestão de Usuários" width="100%"/>
+      <img src="../Fixly/doc/files readme/gestao-usuarios.png" alt="Gestão de Usuários" width="100%"/>
       <br/><sub>Controle completo de clientes, técnicos, vendedores e administradores.</sub>
     </td>
   </tr>
