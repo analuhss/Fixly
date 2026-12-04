@@ -279,10 +279,24 @@ app.put('/api/usuarios/finalizar-cadastro', async (req, res) => {
 
 app.post('/api/login', async (req, res) => {
     try {
-        const { email, senha } = req.body;
+        const email = (req.body.email || '').trim().toLowerCase();
+        const senha = (req.body.senha || '').trim();
+
         const usuarioDoBanco = await buscarLoginPorEmail(email);
 
-        if (!usuarioDoBanco || usuarioDoBanco.senha !== senha) {
+        if (!usuarioDoBanco) {
+            return res.status(401).json({ mensagem: 'E-mail ou senha incorretos.' });
+        }
+
+        const usaBcrypt =
+            typeof usuarioDoBanco.senha === 'string' &&
+            (usuarioDoBanco.senha.startsWith('$2b$') || usuarioDoBanco.senha.startsWith('$2a$'));
+
+        const senhaValida = usaBcrypt
+            ? await bcrypt.compare(senha, usuarioDoBanco.senha)
+            : (usuarioDoBanco.senha === senha);
+
+        if (!senhaValida) {
             return res.status(401).json({ mensagem: 'E-mail ou senha incorretos.' });
         }
 
@@ -309,6 +323,69 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
+// ==================================
+//    BUSCAR ORDENS DO PROFISSIONAL 
+// ==================================
+
+app.get('/api/ordens/profissional', async (req, res) => {
+    if (!req.session || !req.session.usuario) {
+        return res.status(401).json({ mensagem: 'Sessão expirada. Faça login novamente.' });
+    }
+
+    const emailLogado = (req.session.usuario.email || '').trim().toLowerCase();
+    const idLoginLogado = req.session.usuario.idCliente || req.session.usuario.id;
+
+    try {
+        const listaTecnicos = await listarTecnicos();
+        const tecnico = (listaTecnicos || []).find(
+            (t) =>
+                (t.email && t.email.trim().toLowerCase() === emailLogado) ||
+                Number(t.idTecnico) === Number(idLoginLogado)
+        );
+
+        const idTecnico = tecnico ? Number(tecnico.idTecnico) : -1;
+        const nomeTecnico = tecnico ? (tecnico.nome || '').trim().toLowerCase() : '';
+
+        const todasOrdens = await listarOrdensComCliente();
+
+        const normalizadas = (todasOrdens || []).map((os) => {
+            const rawStatus = (os.status || os.processo || '').toLowerCase().trim();
+            let statusFinal = 'aberta';
+            if (rawStatus.includes('andamento')) statusFinal = 'andamento';
+            else if (rawStatus.includes('fechada') || rawStatus.includes('conclu')) statusFinal = 'fechada';
+            else if (rawStatus.includes('congelada') || rawStatus.includes('pausada')) statusFinal = 'congelada';
+            else if (rawStatus.includes('analise') || rawStatus.includes('análise')) statusFinal = 'analise';
+            else if (rawStatus) statusFinal = rawStatus;
+
+            return {
+                ...os,
+                id: os.idChamado || os.idOrdem || os.id || os.rowid_os,
+                status: statusFinal
+            };
+        });
+
+        const atribuidas = normalizadas.filter((os) => {
+            const osIdTec = Number(os.idTecnico || 0);
+            const osNomeTec = (os.tecnico || '').trim().toLowerCase();
+            return (idTecnico > 0 && osIdTec === idTecnico) ||
+                (nomeTecnico && osNomeTec === nomeTecnico);
+        });
+
+        const disponiveis = normalizadas.filter((os) => {
+            const osIdTec = Number(os.idTecnico || 0);
+            const osNomeTec = (os.tecnico || '').trim().toLowerCase();
+            const semId = osIdTec === 0;
+            const semNome = !osNomeTec || osNomeTec === 'aguardando técnico' || osNomeTec === 'sem técnico';
+            return semId && semNome;
+        });
+
+        return res.json({ atribuidas, disponiveis });
+    } catch (erro) {
+        console.error('Erro ao buscar ordens do profissional:', erro.message);
+        return res.status(500).json({ mensagem: 'Erro ao carregar ordens: ' + erro.message });
+    }
+});
+
 // ===================================
 //   CADASTRO DE OS - CLIENTE E ADM
 // ===================================
@@ -324,8 +401,9 @@ app.post('/api/ordens', async (req, res) => {
         const equipamento = req.body.equipamento || req.body.modelo;
 
         // Se for Administrador abrindo a OS, vincula ao cliente selecionado no dropdown
-        const isAdm = req.session.usuario.tipo === 'adm';
-        const idCliente = isAdm ? Number(clienteId) : req.session.usuario.id;
+        const tipoUsuario = (req.session.usuario.tipo || '').toLowerCase();
+        const podeEscolherCliente = tipoUsuario === 'adm' || tipoUsuario === 'profissional';
+        const idCliente = podeEscolherCliente ? Number(clienteId) : req.session.usuario.id;
 
         if (!idCliente) {
             return res.status(400).json({
@@ -555,68 +633,176 @@ app.post('/api/usuarios/admin', async (req, res) => {
 });
 
 // ==================================
+//    BUSCAR CLIENTES PROFISSIONAIS
+// ==================================
+
+// Lista clientes cadastrados (acessível para Profissional e Administrador)
+app.get('/api/clientes', (req, res) => {
+    if (!req.session || !req.session.usuario) {
+        return res.status(401).json({ mensagem: 'Usuário não autenticado.' });
+    }
+
+    const tipoLogado = String(req.session.usuario.tipo || req.session.usuario.tipo_usuario || '').toLowerCase();
+    if (tipoLogado !== 'profissional' && tipoLogado !== 'adm' && tipoLogado !== 'administrador') {
+        return res.status(403).json({ mensagem: 'Acesso negado.' });
+    }
+
+    db.all('SELECT * FROM usuarios', [], (err, rows) => {
+        if (err) {
+            console.error('Erro SQL em /api/clientes:', err.message);
+            return res.status(500).json({ mensagem: 'Erro ao buscar clientes.', detalhe: err.message });
+        }
+
+        const clientes = (rows || [])
+            .filter((u) => {
+                // Verifica qualquer coluna de papel/tipo existente na tabela
+                const papel = String(
+                    u.tipo ?? u.tipo_usuario ?? u.tipoUsuario ?? u.perfil ?? u.cargo ?? u.nivel ?? ''
+                ).toLowerCase().trim();
+
+                const email = String(u.email || '').toLowerCase();
+
+                // Bloqueia administradores e profissionais
+                if (
+                    papel.includes('adm') ||
+                    papel.includes('prof') ||
+                    papel.includes('tec') ||
+                    email.startsWith('admin.') ||
+                    email.includes('@admin')
+                ) {
+                    return false;
+                }
+
+                // Se houver coluna de tipo preenchida, exige que seja cliente
+                if (papel !== '') {
+                    return papel === 'cliente' || papel === 'c' || papel === 'usuario';
+                }
+
+                return true;
+            })
+            .map((u) => ({
+                id: u.id || u.idUsuario || u.id_usuario || u.idCliente,
+                nome: u.nome || u.nomeCompleto || '',
+                email: u.email || '',
+                telefone: u.telefone || u.celular || u.contato || '',
+                cpf: u.cpf || u.documento || ''
+            }))
+            .sort((a, b) => a.nome.localeCompare(b.nome));
+
+        return res.json(clientes);
+    });
+});
+
+// ==================================
 //    BUSCAR ORDENS DO PROFISSIONAL 
 // ==================================
 
-app.get('/api/ordens/profissional', async (req, res) => {
+app.all('/api/ordens/:id/orcamento', async (req, res) => {
+    if (req.method !== 'PUT' && req.method !== 'POST') {
+        return res.status(405).json({ mensagem: 'Método não permitido.' });
+    }
+
     if (!req.session || !req.session.usuario) {
         return res.status(401).json({ mensagem: 'Sessão expirada. Faça login novamente.' });
     }
 
-    const emailLogado = (req.session.usuario.email || '').trim().toLowerCase();
-    const idLoginLogado = req.session.usuario.idCliente || req.session.usuario.id;
+    const idOrdem = Number(req.params.id);
+    const body = req.body || {};
+    const acao = String(body.acao || body.decisao || body.status || '').toLowerCase();
+    const aceito = body.aceito === true || body.aprovado === true || acao.includes('aceit') || acao === 'andamento';
 
     try {
-        const listaTecnicos = await listarTecnicos();
-        const tecnico = (listaTecnicos || []).find(
-            (t) =>
-                (t.email && t.email.trim().toLowerCase() === emailLogado) ||
-                Number(t.idTecnico) === Number(idLoginLogado)
+        const todasOrdens = await listarOrdensComCliente();
+        const ordem = (todasOrdens || []).find((item) =>
+            Number(item.idChamado) === idOrdem ||
+            Number(item.idOrdem) === idOrdem ||
+            Number(item.id) === idOrdem ||
+            Number(item.rowid_os) === idOrdem
         );
 
-        const idTecnico = tecnico ? Number(tecnico.idTecnico) : -1;
-        const nomeTecnico = tecnico ? (tecnico.nome || '').trim().toLowerCase() : '';
+        if (!ordem) {
+            return res.status(404).json({ mensagem: `Ordem de serviço #${idOrdem} não encontrada.` });
+        }
 
-        const todasOrdens = await listarOrdensComCliente();
+        const maoObra = Number(ordem.mao_de_obra ?? ordem.maoDeObra ?? ordem.valor_mao_obra ?? 0) || 0;
+        const materiais = Number(ordem.materiais ?? ordem.valor_pecas ?? ordem.valorMaterial ?? 0) || 0;
+        const taxaAnalise = Number(ordem.taxa_analise ?? ordem.taxaAnalise ?? 60) || 60;
 
-        const normalizadas = (todasOrdens || []).map((os) => {
-            const rawStatus = (os.status || os.processo || '').toLowerCase().trim();
-            let statusFinal = 'aberta';
-            if (rawStatus.includes('andamento')) statusFinal = 'andamento';
-            else if (rawStatus.includes('fechada') || rawStatus.includes('conclu')) statusFinal = 'fechada';
-            else if (rawStatus.includes('congelada') || rawStatus.includes('pausada')) statusFinal = 'congelada';
-            else if (rawStatus.includes('analise') || rawStatus.includes('análise')) statusFinal = 'analise';
-            else if (rawStatus) statusFinal = rawStatus;
+        const novoStatus = aceito ? 'andamento' : 'fechada';
+        const valorFinal = aceito ? (maoObra + materiais + taxaAnalise) : taxaAnalise;
 
-            return {
-                ...os,
-                id: os.idChamado || os.idOrdem || os.id || os.rowid_os,
-                status: statusFinal
-            };
+        const sqlite = typeof db !== 'undefined' ? db : require('./db').db;
+
+        // Descobre as colunas reais da tabela os
+        const colunasOS = await new Promise((resolve, reject) => {
+            sqlite.all('PRAGMA table_info(os)', [], (err, rows) => {
+                if (err) return reject(err);
+                resolve((rows || []).map((c) => c.name));
+            });
         });
 
-        const atribuidas = normalizadas.filter((os) => {
-            const osIdTec = Number(os.idTecnico || 0);
-            const osNomeTec = (os.tecnico || '').trim().toLowerCase();
-            return (idTecnico > 0 && osIdTec === idTecnico) ||
-                (nomeTecnico && osNomeTec === nomeTecnico);
+        const updates = [];
+        const params = [];
+
+        if (colunasOS.includes('status')) {
+            updates.push('status = ?');
+            params.push(novoStatus);
+        }
+        if (colunasOS.includes('processo')) {
+            updates.push('processo = ?');
+            params.push(novoStatus);
+        }
+        if (colunasOS.includes('valor')) {
+            updates.push('valor = ?');
+            params.push(valorFinal);
+        }
+        if (colunasOS.includes('valor_final')) {
+            updates.push('valor_final = ?');
+            params.push(valorFinal);
+        }
+        if (colunasOS.includes('orcamento_status')) {
+            updates.push('orcamento_status = ?');
+            params.push(aceito ? 'aceito' : 'recusado');
+        }
+
+        // Identifica a chave primária real da linha na tabela os
+        let whereCol = 'rowid';
+        let whereVal = ordem.rowid_os ?? idOrdem;
+
+        for (const candidato of ['idChamado', 'idOrdem', 'id_os', 'id']) {
+            if (colunasOS.includes(candidato) && ordem[candidato] !== undefined && ordem[candidato] !== null) {
+                whereCol = candidato;
+                whereVal = ordem[candidato];
+                break;
+            }
+        }
+
+        params.push(whereVal);
+
+        await new Promise((resolve, reject) => {
+            sqlite.run(
+                `UPDATE os SET ${updates.join(', ')} WHERE ${whereCol} = ?`,
+                params,
+                function (err) {
+                    if (err) return reject(err);
+                    resolve();
+                }
+            );
         });
 
-        const disponiveis = normalizadas.filter((os) => {
-            const osIdTec = Number(os.idTecnico || 0);
-            const osNomeTec = (os.tecnico || '').trim().toLowerCase();
-            const semId = osIdTec === 0;
-            const semNome = !osNomeTec || osNomeTec === 'aguardando técnico' || osNomeTec === 'sem técnico';
-            return semId && semNome;
+        return res.json({
+            sucesso: true,
+            mensagem: aceito
+                ? 'Orçamento aceito! O serviço entrou em andamento.'
+                : 'Orçamento recusado. Será cobrada apenas a taxa de análise (R$ 60,00).',
+            status: novoStatus,
+            valor: valorFinal
         });
-
-        return res.json({ atribuidas, disponiveis });
     } catch (erro) {
-        console.error('Erro ao buscar ordens do profissional:', erro.message);
-        return res.status(500).json({ mensagem: 'Erro ao carregar ordens: ' + erro.message });
+        console.error('Erro ao responder orçamento na tabela os:', erro.message);
+        return res.status(500).json({ mensagem: 'Erro ao atualizar orçamento: ' + erro.message });
     }
 });
-
 // ===========================
 //   PROFISSIONAL ATRIBUIR-SE
 // ===========================
@@ -850,19 +1036,11 @@ app.put('/api/ordens/:id/orcamento', async (req, res) => {
         return res.status(401).json({ mensagem: 'Sessão expirada ou usuário não autenticado.' });
     }
 
-    const ordem = await buscarOrdemDoCliente(idOrdem, idClienteLogado);
-        if (!ordem) {
-            return res.status(404).json({ mensagem: 'Ordem de serviço não encontrada para este cliente.' });
-        }
-
-        if ((ordem.status || '').toLowerCase() === 'congelada') {
-            return res.status(403).json({
-                mensagem: 'Esta Ordem de Serviço está congelada. Aguarde o descongelamento para realizar esta ação.'
-            });
-        }
-
     const idOrdem = req.params.id;
-    const { decisao } = req.body;
+    const body = req.body || {};
+    const decisaoRaw = String(body.decisao || body.acao || (body.aceito === true ? 'aprovado' : '')).toLowerCase().trim();
+    const decisao = decisaoRaw.includes('aceit') || decisaoRaw === 'aprovado' ? 'aprovado'
+        : (decisaoRaw.includes('recus') ? 'recusado' : decisaoRaw);
 
     if (!['aprovado', 'recusado'].includes(decisao)) {
         return res.status(400).json({ mensagem: 'Decisão inválida. Informe "aprovado" ou "recusado".' });
@@ -872,6 +1050,12 @@ app.put('/api/ordens/:id/orcamento', async (req, res) => {
         const ordem = await buscarOrdemDoCliente(idOrdem, idClienteLogado);
         if (!ordem) {
             return res.status(404).json({ mensagem: 'Ordem de serviço não encontrada para este cliente.' });
+        }
+
+        if ((ordem.status || '').toLowerCase() === 'congelada') {
+            return res.status(403).json({
+                mensagem: 'Esta Ordem de Serviço está congelada. Aguarde o descongelamento para realizar esta ação.'
+            });
         }
 
         if (decisao === 'aprovado') {
@@ -893,50 +1077,6 @@ app.put('/api/ordens/:id/orcamento', async (req, res) => {
         }
     } catch (erro) {
         console.error('Erro ao processar validação do orçamento:', erro);
-        return res.status(500).json({ mensagem: 'Erro interno: ' + erro.message });
-    }
-});
-
-// 2. Rota para registrar a Forma de Pagamento após o cliente aceitar o orçamento
-app.put('/api/ordens/:id/pagamento', async (req, res) => {
-    const usuarioSessao = req.session?.usuario || req.session?.user;
-    const idClienteLogado = usuarioSessao?.id || req.session?.userId || req.session?.idUsuario;
-
-    if (!idClienteLogado) {
-        return res.status(401).json({ mensagem: 'Sessão expirada ou usuário não autenticado.' });
-    }
-
-    const idOrdem = req.params.id;
-    const { formaPagamento } = req.body;
-
-    if (!formaPagamento) {
-        return res.status(400).json({ mensagem: 'Selecione uma forma de pagamento.' });
-    }
-
-    const ordem = await buscarOrdemDoCliente(idOrdem, idClienteLogado);
-        if (!ordem) {
-            return res.status(404).json({ mensagem: 'Ordem de serviço não encontrada para este cliente.' });
-        }
-
-        if ((ordem.status || '').toLowerCase() === 'congelada') {
-            return res.status(403).json({
-                mensagem: 'Esta Ordem de Serviço está congelada. Aguarde o descongelamento para realizar esta ação.'
-            });
-        }
-
-    try {
-        const ordem = await buscarOrdemDoCliente(idOrdem, idClienteLogado);
-        if (!ordem) {
-            return res.status(404).json({ mensagem: 'Ordem de serviço não encontrada.' });
-        }
-
-        await salvarFormaPagamentoOrdem(idOrdem, formaPagamento);
-        return res.json({
-            mensagem: `Forma de pagamento (${formaPagamento}) registrada com sucesso!`,
-            forma_pagamento: formaPagamento
-        });
-    } catch (erro) {
-        console.error('Erro ao salvar forma de pagamento:', erro);
         return res.status(500).json({ mensagem: 'Erro interno: ' + erro.message });
     }
 });
