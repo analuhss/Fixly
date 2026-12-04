@@ -308,7 +308,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('detalhe-valor').textContent = valorFormatado;
         document.getElementById('detalhe-tecnico').textContent = tecnico;
         document.getElementById('detalhe-marca').textContent = os.marca || 'Não informada';
-        document.getElementById('detalhe-modelo').textContent = os.modelo || 'Não informado';
+        document.getElementById('detalhe-modelo').textContent = os.modelo || os.equipamento || 'Não informado';
         document.getElementById('detalhe-perifericos').textContent = os.perifericos || 'Nenhum item';
         document.getElementById('detalhe-descricao').textContent = os.descricao || 'Sem descrição';
 
