@@ -324,3 +324,39 @@ svg { fill: currentColor; }
   height: 20px;
   fill: currentColor;
 }
+
+/* Container da foto de perfil */
+.foto-perfil-container,
+.avatar-wrapper,
+.perfil-foto {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    min-width: 120px;
+    min-height: 120px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    margin: 0 auto 14px;
+    border: 3px solid #f5c32f;
+    background-color: #27272a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* A imagem em si (nunca estoura nem empurra o nome para baixo) */
+.foto-perfil-container img,
+.avatar-wrapper img,
+.perfil-foto img,
+#avatar-preview,
+#foto-perfil-img {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: cover !important; /* Corta as sobras mantendo a proporção sem distorcer */
+    object-position: center !important;
+    border-radius: 50% !important;
+    display: block;
+}

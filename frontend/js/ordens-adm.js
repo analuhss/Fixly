@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const lista = document.getElementById('lista');
     const inputPesquisa = document.getElementById('pesquisa');
     const formBusca = document.getElementById('formBusca');
+    const resumoEl = document.getElementById('resumo');
 
     if (!lista) {
         console.error('Elemento #lista não encontrado no HTML.');
@@ -9,20 +10,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     let listaTecnicos = [];
+    let todasOrdens = [];
+    let abaAtiva = 'todas-ordens'; // 'todas-ordens' ou 'sem-tecnico'
 
-    // Mapeia os status do banco para o texto e o data-status exato do ordens-adm.css
+    // Mapeia os status do banco para o texto e as classes/atributos do ordens-adm.css
     const mapStatus = {
-        aberta:         { texto: 'ABERTA',       cssStatus: 'aberta' },
-        pendente:       { texto: 'ABERTA',       cssStatus: 'aberta' },
-        analise:        { texto: 'EM ANÁLISE',   cssStatus: 'em-analise' },
-        'em-analise':   { texto: 'EM ANÁLISE',   cssStatus: 'em-analise' },
-        andamento:      { texto: 'EM ANDAMENTO', cssStatus: 'em-andamento' },
-        'em-andamento': { texto: 'EM ANDAMENTO', cssStatus: 'em-andamento' },
-        congelada:      { texto: 'CONGELADA',    cssStatus: 'pausada' },
-        pausada:        { texto: 'CONGELADA',    cssStatus: 'pausada' },
-        fechada:        { texto: 'FECHADA',      cssStatus: 'fechada' },
-        concluida:      { texto: 'FECHADA',      cssStatus: 'fechada' },
-        cancelada:      { texto: 'CANCELADA',    cssStatus: 'fechada' }
+        aberta:         { texto: 'ABERTA',       cssStatus: 'aberta',       classeCor: 'status-aberta' },
+        pendente:       { texto: 'ABERTA',       cssStatus: 'aberta',       classeCor: 'status-aberta' },
+        analise:        { texto: 'EM ANÁLISE',   cssStatus: 'em-analise',   classeCor: 'status-analise' },
+        'em-analise':   { texto: 'EM ANÁLISE',   cssStatus: 'em-analise',   classeCor: 'status-analise' },
+        andamento:      { texto: 'EM ANDAMENTO', cssStatus: 'em-andamento', classeCor: 'status-andamento' },
+        'em-andamento': { texto: 'EM ANDAMENTO', cssStatus: 'em-andamento', classeCor: 'status-andamento' },
+        congelada:      { texto: 'CONGELADA',    cssStatus: 'pausada',      classeCor: 'status-congelada' },
+        pausada:        { texto: 'CONGELADA',    cssStatus: 'pausada',      classeCor: 'status-congelada' },
+        fechada:        { texto: 'FECHADA',      cssStatus: 'fechada',      classeCor: 'status-fechada' },
+        concluida:      { texto: 'FECHADA',      cssStatus: 'fechada',      classeCor: 'status-fechada' },
+        cancelada:      { texto: 'CANCELADA',    cssStatus: 'fechada',      classeCor: 'status-fechada' }
     };
 
     function obterInfoStatus(os) {
@@ -34,6 +37,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (bruto.includes('fechada') || bruto.includes('conclu')) return mapStatus.fechada;
         if (bruto.includes('cancelad') || bruto.includes('recusad')) return mapStatus.cancelada;
         return mapStatus.aberta;
+    }
+
+    function ordemSemTecnico(os) {
+        const tec = (os.tecnico || '').trim().toLowerCase();
+        const semNome = !tec || tec === 'aguardando técnico' || tec === 'sem técnico atribuído';
+        const semId = !os.idTecnico && !os.tecnico_id && !os.id_tecnico;
+        return semNome && semId;
+    }
+
+    function atualizarContadoresAbas() {
+        const elContTodas = document.getElementById('contadorTodasOrdens');
+        const elContSemTec = document.getElementById('contadorSemTecnico');
+
+        if (elContTodas) elContTodas.textContent = todasOrdens.length;
+        if (elContSemTec) {
+            elContSemTec.textContent = todasOrdens.filter(ordemSemTecnico).length;
+        }
     }
 
     // =========================================================
@@ -60,15 +80,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        const ordens = await res.json();
+        const dados = await res.json();
+        todasOrdens = Array.isArray(dados) ? dados : [];
         lista.innerHTML = '';
 
-        if (!Array.isArray(ordens) || ordens.length === 0) {
+        atualizarContadoresAbas();
+
+        if (todasOrdens.length === 0) {
             lista.innerHTML = '<p style="color: #a1a1aa;">Nenhuma ordem de serviço cadastrada.</p>';
+            if (resumoEl) resumoEl.textContent = '0 ordem(ns) encontrada(s)';
             return;
         }
 
-        ordens.forEach((os) => {
+        const modelo = document.getElementById('modeloCartao');
+
+        todasOrdens.forEach((os) => {
             const numeroOs = os.id || os.idChamado || os.idOrdem || '---';
             const info = obterInfoStatus(os);
             const tecnico = os.tecnico || 'Aguardando técnico';
@@ -77,55 +103,39 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ? valorNum.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
                 : 'A definir';
 
-            const cartao = document.createElement('article');
-            cartao.className = 'cartao-os';
+            const nomeCliente = os.cliente || os.nome_cliente || os.nomeCliente || 'Não informado';
+            const equipCompleto = [os.marca, os.modelo || os.equipamento].filter(Boolean).join(' ') || 'Não informado';
+            const problemaTxt = os.descricao || 'Sem descrição';
+            const aberturaTxt = os.abertura || os.data_abertura || '--/--/----';
+
+            let cartao;
+
+            if (modelo) {
+                const clone = modelo.content.cloneNode(true);
+                cartao = clone.querySelector('.cartao-os');
+                cartao.querySelector('.numero').textContent = `OS# ${numeroOs}`;
+                cartao.querySelector('.nome').textContent = tecnico;
+                cartao.querySelector('.selo-texto').textContent = info.texto;
+                cartao.querySelector('.reais').textContent = valorFormatado;
+
+                const elCliente = cartao.querySelector('.cliente-nome');
+                const elEquip = cartao.querySelector('.equipamento-nome');
+                const elProb = cartao.querySelector('.problema-desc');
+                const elAbertura = cartao.querySelector('.data-abertura');
+
+                if (elCliente) elCliente.textContent = nomeCliente;
+                if (elEquip) elEquip.textContent = equipCompleto;
+                if (elProb) elProb.textContent = problemaTxt;
+                if (elAbertura) elAbertura.textContent = aberturaTxt;
+            } else {
+                cartao = document.createElement('article');
+                cartao.className = 'cartao-os';
+            }
+
+            cartao.classList.add(info.classeCor);
             cartao.dataset.status = info.cssStatus;
+            cartao.dataset.semTecnico = ordemSemTecnico(os) ? 'true' : 'false';
             cartao.style.cursor = 'pointer';
-
-            cartao.innerHTML = `
-                <div class="linha-topo">
-                    <svg class="icone-grande" viewBox="0 0 24 24">
-                        <path fill="currentColor" d="M5 2h9l5 5v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/>
-                        <path fill="#1a1a1d" d="M8 10h8v1.6H8zm0 3.4h8V15H8zm0 3.4h5v1.6H8z"/>
-                    </svg>
-                    <div>
-                        <p class="numero">OS# ${numeroOs}</p>
-                        <p class="legenda">Número da OS</p>
-                    </div>
-                </div>
-
-                <div class="linha-tecnico">
-                    <span class="avatar">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                            <circle cx="12" cy="7" r="4"/>
-                        </svg>
-                    </span>
-                    <div>
-                        <p class="nome">${tecnico}</p>
-                        <p class="legenda">Técnico</p>
-                    </div>
-                </div>
-
-                <p class="selo">
-                    <span class="ponto"></span>
-                    <span class="selo-texto">${info.texto}</span>
-                </p>
-
-                <div class="valor">
-                    <svg class="icone-valor" viewBox="0 0 24 24">
-                        <path fill="currentColor" d="M3 4a1 1 0 0 1 1-1h7.2a1 1 0 0 1 .7.3l9 9a1 1 0 0 1 0 1.4l-7.2 7.2a1 1 0 0 1-1.4 0l-9-9A1 1 0 0 1 3 11.2z"/>
-                        <circle cx="8" cy="8" r="1.6" fill="#26262a"/>
-                    </svg>
-                    <div>
-                        <p class="legenda">Valor da OS</p>
-                        <p class="reais">${valorFormatado}</p>
-                    </div>
-                    <svg class="seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M9 5l7 7-7 7"/>
-                    </svg>
-                </div>
-            `;
 
             lista.appendChild(cartao);
 
@@ -142,8 +152,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // =========================================================
-    // 2. FILTROS E PESQUISA
+    // 2. ABAS, FILTROS E PESQUISA
     // =========================================================
+    document.querySelectorAll('.aba-ordem').forEach((btnAba) => {
+        btnAba.addEventListener('click', () => {
+            document.querySelectorAll('.aba-ordem').forEach((b) => {
+                b.classList.remove('ativa');
+                b.setAttribute('aria-selected', 'false');
+            });
+            btnAba.classList.add('ativa');
+            btnAba.setAttribute('aria-selected', 'true');
+
+            abaAtiva = btnAba.dataset.aba;
+            aplicarFiltros();
+        });
+    });
+
     const botoesFiltro = document.querySelectorAll('.filtro');
     botoesFiltro.forEach((botao) => {
         botao.addEventListener('click', () => {
@@ -170,9 +194,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const termo = (inputPesquisa?.value || '').toLowerCase().trim();
         const cartoes = document.querySelectorAll('.cartao-os');
 
+        let visiveis = 0;
+
         cartoes.forEach((cartao) => {
             const status = cartao.dataset.status;
+            const isSemTecnico = cartao.dataset.semTecnico === 'true';
             const textoCartao = cartao.textContent.toLowerCase();
+
+            const bateAba = abaAtiva === 'todas-ordens' || (abaAtiva === 'sem-tecnico' && isSemTecnico);
 
             let bateStatus = false;
             if (filtro === 'todas') bateStatus = true;
@@ -182,8 +211,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             else if (filtro === 'congeladas' && status === 'pausada') bateStatus = true;
 
             const bateBusca = !termo || textoCartao.includes(termo);
-            cartao.style.display = (bateStatus && bateBusca) ? 'flex' : 'none';
+
+            const mostrar = bateAba && bateStatus && bateBusca;
+            cartao.style.display = mostrar ? 'flex' : 'none';
+            if (mostrar) visiveis++;
         });
+
+        if (resumoEl) {
+            resumoEl.textContent = `${visiveis} ordem(ns) exibida(s)`;
+        }
     }
 
     // =========================================================
@@ -321,17 +357,23 @@ document.addEventListener('DOMContentLoaded', async () => {
                 os.tecnico = nomeNovoTecnico;
 
                 if (cartaoElemento) {
+                    cartaoElemento.dataset.semTecnico = 'false';
                     const nomeEl = cartaoElemento.querySelector('.linha-tecnico .nome');
                     if (nomeEl) nomeEl.textContent = nomeNovoTecnico;
 
                     if (cartaoElemento.dataset.status === 'em-analise') {
                         os.status = 'aberta';
                         cartaoElemento.dataset.status = 'aberta';
+                        cartaoElemento.classList.remove('status-analise');
+                        cartaoElemento.classList.add('status-aberta');
                         const seloTexto = cartaoElemento.querySelector('.selo-texto');
                         if (seloTexto) seloTexto.textContent = 'ABERTA';
                         document.getElementById('detalhe-status').textContent = 'ABERTA';
                     }
                 }
+
+                atualizarContadoresAbas();
+                aplicarFiltros();
 
                 msgFeedback.textContent = resultado.mensagem;
                 msgFeedback.style.color = '#22c55e';

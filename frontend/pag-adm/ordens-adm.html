@@ -15,7 +15,6 @@
     <script src="../js/notificacao.js" defer></script>
     <script src="../js/ordens-adm.js" defer></script>
     <script src="../js/foto.js" defer></script>
-
 </head>
 <body>
     <header class="navbar">
@@ -26,19 +25,18 @@
         <nav class="menu">
             <a href="/home-adm">Início</a>
             <a href="/ordens-adm" class="ativo" aria-current="page">Ordens</a>
-            <!-- <a href="/conversas-adm">Conversas</a> -->
             <a href="/usuarios-adm">Usuários</a>
         </nav>
 
-            <a href="/perfil-p" class="topbar__avatar is-active" aria-label="Meu perfil">
-        <img id="topbar-avatar-img" src="" alt="Foto de perfil" style="display: none; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
-        <svg id="topbar-avatar-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5Z"/></svg>
+        <a href="/perfil-adm" class="perfil" aria-label="Meu perfil">
+            <img id="topbar-avatar-img" src="" alt="Foto de perfil" style="display: none; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+            <svg id="topbar-avatar-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5Z"/></svg>
         </a>
     </header>
 
     <main>
         <h1>Ordens de <span>Serviço</span></h1>
-        <p class="subtitulo">Acompanhe as ordens de serviço</p>
+        <p class="subtitulo">Gerencie todas as ordens e atribua técnicos</p>
 
         <!-- pesquisa -->
         <form class="busca" id="formBusca" role="search">
@@ -62,7 +60,19 @@
 
         <hr class="divisor">
 
-        <!-- filtros -->
+        <!-- abas principais (Todas as ordens / Sem técnico) -->
+        <div class="abas-ordens" role="tablist" aria-label="Categoria de ordens">
+            <button type="button" class="aba-ordem ativa" data-aba="todas-ordens" aria-selected="true">
+                <span>Todas as ordens</span>
+                <span class="badge-aba" id="contadorTodasOrdens">0</span>
+            </button>
+            <button type="button" class="aba-ordem" data-aba="sem-tecnico" aria-selected="false">
+                <span>Sem técnico</span>
+                <span class="badge-aba" id="contadorSemTecnico">0</span>
+            </button>
+        </div>
+
+        <!-- filtros por status -->
         <div class="filtros" role="group" aria-label="Filtrar por status">
             <button type="button" class="filtro" data-filtro="todas" aria-pressed="true">Todas</button>
             <button type="button" class="filtro" data-filtro="abertas" aria-pressed="false">Abertas</button>
@@ -73,10 +83,10 @@
 
         <p class="resumo" id="resumo" role="status"></p>
 
-        <!-- os cartões são criados pelo ordensProfissional.js a partir do modelo abaixo -->
         <section class="lista" id="lista"></section>
     </main>
 
+    <!-- Modelo completo do cartão igual ao layout de referência -->
     <template id="modeloCartao">
         <article class="cartao-os">
             <div class="linha-topo">
@@ -105,6 +115,26 @@
 
             <p class="selo"><span class="ponto"></span><span class="selo-texto"></span></p>
 
+            <!-- Bloco interno com Cliente, Equipamento, Problema e Abertura -->
+            <div class="bloco-detalhes-cartao">
+                <div class="info-item">
+                    <span class="info-label">CLIENTE</span>
+                    <p class="info-valor cliente-nome"></p>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">EQUIPAMENTO</span>
+                    <p class="info-valor equipamento-nome"></p>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">PROBLEMA</span>
+                    <p class="info-valor problema-desc"></p>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">ABERTURA</span>
+                    <p class="info-valor data-abertura"></p>
+                </div>
+            </div>
+
             <div class="valor">
                 <svg class="icone-valor" viewBox="0 0 24 24" aria-hidden="true">
                     <path fill="currentColor" d="M3 4a1 1 0 0 1 1-1h7.2a1 1 0 0 1 .7.3l9 9a1 1 0 0 1 0 1.4l-7.2 7.2a1 1 0 0 1-1.4 0l-9-9A1 1 0 0 1 3 11.2z"/>
@@ -120,6 +150,5 @@
             </div>
         </article>
     </template>
-
 </body>
 </html>

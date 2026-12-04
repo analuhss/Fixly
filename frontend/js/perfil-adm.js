@@ -381,3 +381,27 @@ document.querySelectorAll('.btn-olho-senha').forEach((botao) => {
         botao.innerHTML = mostrando ? iconeOlhoAberto : iconeOlhoFechado;
     });
 });
+
+function redimensionarAvatar(file, callback) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const tamanho = 300;
+            canvas.width = tamanho;
+            canvas.height = tamanho;
+
+            const ctx = canvas.getContext('2d');
+            // Recorte quadrado centralizado (estilo object-fit: cover)
+            const menorLado = Math.min(img.width, img.height);
+            const sx = (img.width - menorLado) / 2;
+            const sy = (img.height - menorLado) / 2;
+
+            ctx.drawImage(img, sx, sy, menorLado, menorLado, 0, 0, tamanho, tamanho);
+            callback(canvas.toDataURL('image/jpeg', 0.85));
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}

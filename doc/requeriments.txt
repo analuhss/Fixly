@@ -1,5 +1,7 @@
 
 NO TERMINAL:
 npm install express sqlite3 bcrypt express-session dotenv cors
+npm audit fix
+
 
 .gitignore com node_modules
