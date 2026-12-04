@@ -603,3 +603,60 @@ textarea:user-invalid {
     color: #52525b;
     font-size: 0.78rem;
 }
+
+/* =========================================================
+   CENTRALIZAÇÃO DO BOTÃO E ESTRUTURA DE GRID (os-c.html)
+   ========================================================= */
+.cartao .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+}
+
+.cartao .secao,
+.cartao .campo.largo {
+    grid-column: 1 / -1;
+}
+
+.cartao .secao {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 26px 0 16px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #444444;
+}
+
+.cartao .secao::before,
+.cartao .secao::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: #e2e2e2;
+}
+
+.cartao .botao {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 22px auto 0;
+    color: #111111;
+}
+
+.cartao .mensagem {
+    margin-top: 12px;
+    color: #222222;
+}
+
+.cartao .mensagem.erro {
+    color: #d94a3d;
+}
+
+@media (max-width: 520px) {
+    .cartao .grid {
+        grid-template-columns: 1fr;
+    }
+}

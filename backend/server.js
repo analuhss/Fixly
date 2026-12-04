@@ -171,6 +171,11 @@ app.get('/cad-p', (req, res) => {
     res.sendFile(path.join(__dirname, '../frontend/pag-profissionais/cad-p.html'));
 });
 
+// ROTA PARA CADASTRO DE USUARIOS - PROFISSIONAIS
+app.get('/os-p', (req, res) => {
+    res.sendFile(path.join(__dirname, '../frontend/pag-profissionais/cadastroOs.html'));
+});
+
 // ============================== PÁGINAS ADM
 
 // ROTA PARA HOME - ADM (DASHBOARD)
